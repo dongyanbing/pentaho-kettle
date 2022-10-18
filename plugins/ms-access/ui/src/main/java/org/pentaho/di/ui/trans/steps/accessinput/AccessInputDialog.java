@@ -22,9 +22,6 @@
 
 package org.pentaho.di.ui.trans.steps.accessinput;
 
-import com.healthmarketscience.jackcess.Column;
-import com.healthmarketscience.jackcess.Database;
-import com.healthmarketscience.jackcess.Table;
 import java.io.File;
 import java.util.List;
 import java.util.Set;
@@ -88,6 +85,11 @@ import org.pentaho.di.ui.core.widget.TableView;
 import org.pentaho.di.ui.core.widget.TextVar;
 import org.pentaho.di.ui.trans.dialog.TransPreviewProgressDialog;
 import org.pentaho.di.ui.trans.step.BaseStepDialog;
+
+import com.healthmarketscience.jackcess.Column;
+import com.healthmarketscience.jackcess.Database;
+import com.healthmarketscience.jackcess.Table;
+import org.pentaho.di.ui.util.DialogHelper;
 
 @PluginDialog( id = "AccessInput", image = "ACI.svg", pluginType = PluginDialog.PluginType.STEP,
   documentationUrl = "http://wiki.pentaho.com/display/EAI/Access+Input" )
@@ -1050,10 +1052,9 @@ public class AccessInputDialog extends BaseStepDialog implements StepDialogInter
     } );
 
     // Listen to the Browse... button
-    wbbFilename.addSelectionListener( new SelectionAdapterFileDialogTextVar( log, wFilename, transMeta,
-      new SelectionAdapterOptions( SelectionOperation.FILE_OR_FOLDER,
-        new FilterType[] { FilterType.ACCDB, FilterType.MDB, FilterType.ALL }, FilterType.ACCDB  ) ) );
-
+    wbbFilename.addSelectionListener( DialogHelper.constructSelectionAdapterFileDialogTextVarForUserFile( log
+        , wFilename, transMeta, SelectionOperation.FILE, new FilterType[] { FilterType.MDB
+            , FilterType.ACCDB, FilterType.ALL }, FilterType.MDB ) );
 
     // Detect X or ALT-F4 or something that kills this window...
     shell.addShellListener( new ShellAdapter() {

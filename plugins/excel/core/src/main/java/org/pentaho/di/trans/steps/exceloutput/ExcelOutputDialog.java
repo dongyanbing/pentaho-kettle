@@ -80,6 +80,8 @@ import org.pentaho.di.ui.core.widget.TextVar;
 import org.pentaho.di.ui.trans.step.BaseStepDialog;
 import org.pentaho.di.ui.trans.step.TableItemInsertListener;
 import org.pentaho.di.core.annotations.PluginDialog;
+import org.pentaho.di.ui.util.DialogHelper;
+
 @PluginDialog( id = "ExcelOutput", image = "XLO.svg", pluginType = PluginDialog.PluginType.STEP,
         documentationUrl = "Products/Microsoft_Excel_Output" )
 public class ExcelOutputDialog extends BaseStepDialog implements StepDialogInterface {
@@ -1594,14 +1596,12 @@ public class ExcelOutputDialog extends BaseStepDialog implements StepDialogInter
       }
     } );
 
-    wbFilename.addSelectionListener( new SelectionAdapterFileDialogTextVar( log, wFilename, transMeta,
-            new SelectionAdapterOptions( SelectionOperation.FILE,
-                    new FilterType[] { FilterType.ALL }, FilterType.ALL  ) ) );
-
-    wbTemplateFilename.addSelectionListener( new SelectionAdapterFileDialogTextVar( log, wTemplateFilename, transMeta,
-            new SelectionAdapterOptions( SelectionOperation.FILE,
-                    new FilterType[] { FilterType.XLS, FilterType.ALL }, FilterType.XLS  ) ) );
-
+    wbFilename.addSelectionListener( DialogHelper.constructSelectionAdapterFileDialogTextVarForUserFile( log, wFilename
+        ,transMeta, SelectionOperation.SAVE_TO_FILE_FOLDER, new FilterType[] { FilterType.XLS, FilterType.XLSX
+            , FilterType.ALL }, FilterType.XLS ) );
+    wTemplateFilename.addSelectionListener( DialogHelper.constructSelectionAdapterFileDialogTextVarForUserFile( log
+        , wFilename, transMeta, SelectionOperation.SAVE_TO_FILE_FOLDER, new FilterType[] { FilterType.XLS
+             , FilterType.XLSX, FilterType.ALL }, FilterType.XLS ) );
 
     // Detect X or ALT-F4 or something that kills this window...
     shell.addShellListener( new ShellAdapter() {

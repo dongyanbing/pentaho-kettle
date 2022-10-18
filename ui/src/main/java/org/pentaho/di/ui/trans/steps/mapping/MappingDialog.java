@@ -75,8 +75,6 @@ import org.pentaho.di.ui.core.dialog.EnterSelectionDialog;
 import org.pentaho.di.ui.core.dialog.ErrorDialog;
 import org.pentaho.di.ui.core.dialog.WarningDialog;
 import org.pentaho.di.ui.core.events.dialog.FilterType;
-import org.pentaho.di.ui.core.events.dialog.SelectionAdapterFileDialogTextVar;
-import org.pentaho.di.ui.core.events.dialog.SelectionAdapterOptions;
 import org.pentaho.di.ui.core.events.dialog.SelectionOperation;
 import org.pentaho.di.ui.core.gui.GUIResource;
 import org.pentaho.di.ui.core.widget.ColumnInfo;
@@ -311,10 +309,9 @@ public class MappingDialog extends BaseStepDialog implements StepDialogInterface
     fdBrowse.top = new FormAttachment( wlPath, Const.isOSX() ? 0 : 5 );
     wbBrowse.setLayoutData( fdBrowse );
 
-    wbBrowse.addSelectionListener( new SelectionAdapterFileDialogTextVar( log, wPath, transMeta,
-      new SelectionAdapterOptions( SelectionOperation.FILE,
-        new FilterType[] { FilterType.KETTLE_TRANS, FilterType.XML, FilterType.ALL }, FilterType.KETTLE_TRANS  ) ) );
-
+    wbBrowse.addSelectionListener(DialogHelper.constructSelectionAdapterFileDialogTextVarForKettleFile(log, wPath, transMeta,
+        SelectionOperation.FILE_OR_FOLDER, FilterType.KETTLE_TRANS, repository ) );
+        
     //
     // Add a tab folder for the parameters and various input and output
     // streams

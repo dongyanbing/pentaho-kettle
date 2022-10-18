@@ -64,6 +64,7 @@ import org.pentaho.di.ui.core.widget.TextVar;
 import org.pentaho.di.ui.trans.step.BaseStepDialog;
 
 import com.healthmarketscience.jackcess.Database;
+import org.pentaho.di.ui.util.DialogHelper;
 
 @PluginDialog( id = "AccessOutput", image = "ACO.svg", pluginType = PluginDialog.PluginType.STEP,
   documentationUrl = "http://wiki.pentaho.com/display/EAI/Access+Output" )
@@ -384,9 +385,9 @@ public class AccessOutputDialog extends BaseStepDialog implements StepDialogInte
     } );
 
     // Listen to the Browse... button
-    wbbFilename.addSelectionListener( new SelectionAdapterFileDialogTextVar( log, wFilename, transMeta,
-      new SelectionAdapterOptions( SelectionOperation.SAVE_TO,
-        new FilterType[] { FilterType.ACCDB, FilterType.MDB, FilterType.ALL }, FilterType.ACCDB ) ) );
+    wbbFilename.addSelectionListener( DialogHelper.constructSelectionAdapterFileDialogTextVarForUserFile( log
+        , wFilename, transMeta, SelectionOperation.SAVE_TO_FILE_FOLDER, new FilterType[] { FilterType.MDB
+            , FilterType.ACCDB, FilterType.ALL }, FilterType.MDB ) );
 
     // Detect X or ALT-F4 or something that kills this window...
     shell.addShellListener( new ShellAdapter() {

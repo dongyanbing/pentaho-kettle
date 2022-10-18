@@ -48,8 +48,6 @@ import org.eclipse.swt.custom.CLabel;
 import org.eclipse.swt.custom.SashForm;
 import org.eclipse.swt.events.MenuDetectEvent;
 import org.eclipse.swt.events.MenuDetectListener;
-import org.eclipse.swt.events.ModifyEvent;
-import org.eclipse.swt.events.ModifyListener;
 import org.eclipse.swt.events.MouseAdapter;
 import org.eclipse.swt.events.MouseEvent;
 import org.eclipse.swt.events.MouseListener;
@@ -100,7 +98,6 @@ import org.pentaho.di.plugins.fileopensave.api.providers.Utils;
 import org.pentaho.di.plugins.fileopensave.api.providers.exception.FileException;
 import org.pentaho.di.plugins.fileopensave.api.providers.exception.InvalidFileProviderException;
 import org.pentaho.di.plugins.fileopensave.controllers.FileController;
-import org.pentaho.di.plugins.fileopensave.providers.ProviderService;
 import org.pentaho.di.plugins.fileopensave.providers.local.model.LocalFile;
 import org.pentaho.di.plugins.fileopensave.providers.recents.model.RecentTree;
 import org.pentaho.di.plugins.fileopensave.providers.repository.model.RepositoryFile;
@@ -130,7 +127,6 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -138,7 +134,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.Stack;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
@@ -465,19 +460,18 @@ public class FileOpenSaveDialog extends Dialog implements FileDetails {
 
   private void setPreviousSelection() {
     String targetPath = this.fileDialogOperation.getPath();
+    if ( StringUtils.isNotEmpty( targetPath ) ) {
+      // If the path is file, set the parent to be the target path
+      java.io.File filePath = new java.io.File(targetPath);
+      if ( filePath.isFile() ) {
+        targetPath = filePath.getParent();
+      }
+    }
+
     String[] targetPathArray;
     // Sets navigation to previous selection
     if ( StringUtils.isNotEmpty( targetPath ) ) {
-      FileProvider fileProvider = null;
-      if ( StringUtils.isNotEmpty( this.fileDialogOperation.getProvider() ) ) {
-        try {
-          ProviderFilterType providerFilterType =
-            ProviderFilterType.valueOf( this.fileDialogOperation.getProvider().toUpperCase() );
-          fileProvider = ProviderServiceService.get().get( providerFilterType.toString() );
-        } catch ( InvalidFileProviderException e ) {
-          // Ignore
-        }
-      }
+      FileProvider fileProvider = determineProviderFromFilePath( this.fileDialogOperation );
       if ( fileProvider != null ) {
         char pathSplitter = targetPath.contains( "/" ) ? '/' : '\\';
         // URL and Linux File Paths
@@ -585,7 +579,7 @@ public class FileOpenSaveDialog extends Dialog implements FileDetails {
         }
       }
     } else {
-      // VFS File Path
+      // For  VFS File Path
       if ( targetPath.contains( "pvfs://" ) || targetPath.contains( "hc://" ) ) {
         int indexOfDoubleSlash = targetPath.indexOf( "//" ) + 2;
         int arraySize = targetPath.substring( indexOfDoubleSlash ).split( String.valueOf( pathSplitter ) ).length;
@@ -695,21 +689,21 @@ public class FileOpenSaveDialog extends Dialog implements FileDetails {
       if ( file instanceof RepositoryFile ) {
         path = null; // this path gets ignored; only parentPath used for repo files
       }
-      if ( typedComboBox.getSelection().getId().equalsIgnoreCase( String.valueOf( FilterType.XML ) ) ) {
-        name = txtFileName.getText() + ".xml";
-      } else if ( fileDialogOperation.getCommand().equalsIgnoreCase(FileDialogOperation.EXPORT ) ) {
-          if( typedComboBox.getSelection().getId().equalsIgnoreCase( String.valueOf( FilterType.KETTLE_TRANS ) ) ) {
-            name = txtFileName.getText() + ".ktr";
-          } else if( typedComboBox.getSelection().getId().equalsIgnoreCase( String.valueOf( FilterType.KETTLE_JOB ) ) ) {
-            name = txtFileName.getText() + ".kjb";
-          }
-      } else if ( fileDialogOperation.getCommand().equalsIgnoreCase(FileDialogOperation.EXPORT_ALL ) ) {
-        name = txtFileName.getText() + ".zip";
+      String fileName = txtFileName.getText();
+      if ( typedComboBox.getSelection().getId().equalsIgnoreCase( String.valueOf( FilterType.XML ) ) && !fileName.endsWith( ".xml" ) ) {
+        name = fileName + ".xml";
+      } else if ( fileDialogOperation.getCommand().equalsIgnoreCase( FileDialogOperation.EXPORT ) ) {
+        if ( typedComboBox.getSelection().getId().equalsIgnoreCase( String.valueOf( FilterType.KETTLE_TRANS ) ) && !fileName.endsWith( ".ktr" ) ) {
+          name = fileName + ".ktr";
+        } else if ( typedComboBox.getSelection().getId().equalsIgnoreCase( String.valueOf( FilterType.KETTLE_JOB ) ) && !fileName.endsWith( ".kjb" ) ) {
+          name = fileName + ".kjb";
+        }
+      } else if ( fileDialogOperation.getCommand().equalsIgnoreCase( FileDialogOperation.EXPORT_ALL ) ) {
+        name = fileName + ".zip";
       } else {
-        name = txtFileName.getText();
+        name = fileName;
       }
       getShell().dispose();
-    } else {// TODO: Display something informing the user
     }
   }
 
@@ -1689,6 +1683,41 @@ public class FileOpenSaveDialog extends Dialog implements FileDetails {
     String fileExtension = ( lastIndexOfPeriod == -1 )
       ? StringUtils.EMPTY : fullFilePath.substring( lastIndexOfPeriod );
     return fileExtension;
+  }
+
+  private FileProvider determineProviderFromFilePath(FileDialogOperation fileDialogOperation) {
+    try {
+      String targetPath = fileDialogOperation.getPath();
+      if ( StringUtils.isNotEmpty( targetPath ) ) {
+        // If the path is file, set the parent to be the target path
+        java.io.File filePath = new java.io.File(targetPath);
+        if ( filePath.isFile() ) {
+          boolean isKettleFile = filePath.getName() !=  null && (filePath.getName().contains( FilterType.KTR.toString())
+                          || filePath.getName().contains( FilterType.KJB.toString() ) );
+          // Path is a file. It is coming from browse that is embedded in steps and job entry
+          if ( fileDialogOperation.getProvider() == null ) {
+            // Since the provider is null this could be local provider
+            return ProviderServiceService.get().get(ProviderFilterType.LOCAL.toString());
+          } else if ( !isKettleFile && fileDialogOperation.getProvider().equalsIgnoreCase(ProviderFilterType.REPOSITORY.toString())) {
+            // It is user file which is not a transformation or job and the user is connected to repository.
+            // Default the provider to local
+            return ProviderServiceService.get().get(ProviderFilterType.LOCAL.toString());
+          } else if ( fileDialogOperation.getProvider().equalsIgnoreCase(ProviderFilterType.REPOSITORY.toString()) ) {
+            // It is a kettle transformation or job and user is connected to repository, set the provider to repository
+            return ProviderServiceService.get().get(ProviderFilterType.REPOSITORY.toString());
+          }
+        }
+        // Set the provider file dialog operation.
+        ProviderFilterType providerFilterType =
+                ProviderFilterType.valueOf( fileDialogOperation.getProvider().toUpperCase() );
+        return ProviderServiceService.get().get( providerFilterType.toString() );
+      }
+      // Path is null so there can't be a provider
+      return null;
+
+    } catch ( InvalidFileProviderException e ) {
+        return null;
+    }
   }
 
   private void saveStructuredSelectionPath( IStructuredSelection selection ) {

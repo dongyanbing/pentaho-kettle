@@ -98,6 +98,8 @@ import org.pentaho.di.ui.trans.step.ComponentSelectionListener;
 import org.pentaho.di.ui.trans.steps.textfileinput.DirectoryDialogButtonListenerFactory;
 import org.pentaho.di.ui.trans.steps.textfileinput.VariableButtonListenerFactory;
 import org.pentaho.di.core.annotations.PluginDialog;
+import org.pentaho.di.ui.util.DialogHelper;
+
 @PluginDialog( id = "ExcelInput", image = "XLI.svg", pluginType = PluginDialog.PluginType.STEP,
         documentationUrl = "Products/Microsoft_Excel_Input" )
 public class ExcelInputDialog extends BaseStepDialog implements StepDialogInterface {
@@ -1161,13 +1163,12 @@ public class ExcelInputDialog extends BaseStepDialog implements StepDialogInterf
       }
     } );
 
-    //Listen to the Browse... button
-    selectionAdapterFileDialogTextVar = new SelectionAdapterFileDialogTextVar( log, wFilename, transMeta,
-      new SelectionAdapterOptions( SelectionOperation.FILE_OR_FOLDER,
-        new FilterType[] { FilterType.XLS, FilterType.ALL},
-        FilterType.XLS ) );
 
-    wbbFilename.addSelectionListener( selectionAdapterFileDialogTextVar );
+
+    // Listen to the Browse... button
+    wbbFilename.addSelectionListener( DialogHelper.constructSelectionAdapterFileDialogTextVarForUserFile( log
+        , wFilename, transMeta, SelectionOperation.FILE, new FilterType[] { FilterType.XLS
+            , FilterType.XLSX, FilterType.ODS, FilterType.ALL }, FilterType.XLS ) );
 
     // Get a list of the sheetnames.
     wbGetSheets.addSelectionListener( new SelectionAdapter() {
